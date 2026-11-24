@@ -20,7 +20,6 @@ df <- df |>
 
 df <- df |> left_join(df_census)
 
-
 # NeuN --------------------------------------------------------------------
 
 df_neun <- df |> 
@@ -256,16 +255,4 @@ summary(m_vip)
 summary(m_vip2)
 compare_performance(m_vip, m_vip2)
 
-df_vip_old <- df_vip
-
-df_vip_old$age <- relevel(
-  factor(df_vip$age),
-  ref = "old"
-)
-
-m_vip2_old <- update(
-  m_vip2,
-  data = df_vip_old
-)
-
-summary(m_vip2_old)
+ 

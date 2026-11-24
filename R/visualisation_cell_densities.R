@@ -2,6 +2,7 @@ library(here)
 library(tidyverse)
 library(readr)
 library(ggstatsplot)
+library(patchwork)
 
 set.seed(3)
 
@@ -20,33 +21,6 @@ df <- df |>
 
 df <- df |> left_join(df_census)
 
-
-# NeuN --------------------------------------------------------------------
-
-df_neun_sum <- df |> 
-  dplyr::filter(celltype == "NeuN") |> 
-  dplyr::group_by(marmoset, measurement_region, celltype) |> 
-  summarise(cell_density = mean(cell_density),
-            NeuN_density = mean(NeuN_density),
-            NeuN_counts = mean(NeuN_counts),
-            NeuN_area = mean(NeuN_area),
-            densities_ratio = mean(densities_ratio),
-            sex = first(sex),
-            age = first(age), .groups = "drop")
-
-# area 46 infragranualar
-df_neun_46s_sum <- df_neun_sum |> 
-  dplyr::filter(measurement_region == "46-supragranular")
-
-
-ggbetweenstats(
-  data  = df_neun_46s_sum,
-  x     = age,
-  y     = NeuN_density,
-  title = "Distribution of NeuN-ir densities"
-)
-
-
 # Parvalbumin -------------------------------------------------------------
 
 df_pv_sum <- df |> 
@@ -64,41 +38,14 @@ df_pv_sum <- df |>
 df_pv_46i_sum <- df_pv_sum |> 
   dplyr::filter(measurement_region == "46-infragranular")
 
-# unadjusted densities
-ggbetweenstats(
-  data  = df_pv_46i_sum,
-  x     = age,
-  y     = cell_density,
-  title = "Distribution of PV-ir relative densities versus NeuN-ir densities"
-)
+p_pv_46i <- plot_density(df_pv_46i_sum, title = "PV-immunoreactive cell densities in deep layers of area 46")
 
-# NeuN-adjusted density ratio
-ggbetweenstats(
-  data  = df_pv_46i_sum,
-  x     = age,
-  y     = densities_ratio,
-  title = "Distribution of PV-ir relative densities versus NeuN-ir densities"
-)
+# area 8aV infragranualar
+df_pv_8avi_sum <- df_pv_sum |> 
+  dplyr::filter(measurement_region == "8Av-infragranular")
 
-# area 46 infragranualar
-df_pv_46s_sum <- df_pv_sum |> 
-  dplyr::filter(measurement_region == "46-supragranular")
-
-# unadjusted densities
-ggbetweenstats(
-  data  = df_pv_46s_sum,
-  x     = age,
-  y     = cell_density,
-  title = "Distribution of PV-ir densities"
-)
-
-# NeuN-adjusted density ratio
-ggbetweenstats(
-  data  = df_pv_46s_sum,
-  x     = age,
-  y     = densities_ratio,
-  title = "Distribution of PV-ir relative densities adjusted for NeuN-ir densities"
-)
+p_pv_8avi <- plot_density(df_pv_8avi_sum, title = "PV-immunoreactive cell densities in deep layers of area 8aV") +
+  theme(axis.title.y  = element_blank())
 
 
 # Somatostatin ------------------------------------------------------------
@@ -114,93 +61,82 @@ df_sst_sum <- df |>
             sex = first(sex),
             age = first(age), .groups = "drop")
 
-# area 46 supragranualar
-df_sst_46s_sum <- df_sst_sum |> 
-  dplyr::filter(measurement_region == "46-supragranular")
+# area 46 infragranualar
+df_sst_46i_sum <- df_sst_sum |> 
+  dplyr::filter(measurement_region == "46-infragranular")
 
-# unadjusted densities
-ggbetweenstats(
-  data  = df_sst_46s_sum,
-  x     = age,
-  y     = cell_density,
-  title = "Distribution of SST-ir densities"
-)
+p_sst_46i <- plot_density(df_sst_46i_sum, title = "SST-immunoreactive cell densities in deep layers of area 46")
 
+# area 8aV infragranualar
+df_sst_8avi_sum <- df_sst_sum |> 
+  dplyr::filter(measurement_region == "8Av-infragranular")
 
-# Neuropeptide Y ----------------------------------------------------------
-
-df_npy_sum <- df |> 
-  dplyr::filter(celltype == "NPY") |> 
-  dplyr::group_by(marmoset, measurement_region, celltype) |> 
-  summarise(cell_density = mean(cell_density),
-            NeuN_density = mean(NeuN_density),
-            NeuN_counts = mean(NeuN_counts),
-            NeuN_area = mean(NeuN_area),
-            densities_ratio = mean(densities_ratio),
-            sex = first(sex),
-            age = first(age), .groups = "drop")
-
-# 8Av white matter
-df_npy_8av_wm_sum <- df_npy_sum |> 
-  dplyr::filter(measurement_region == "8Av-wm")
-
-# unadjusted densities
-ggbetweenstats(
-  data  = df_npy_8av_wm_sum,
-  x     = age,
-  y     = cell_density,
-  title = "Distribution of NPY-ir densities"
-)
+p_sst_8avi <- plot_density(df_sst_8avi_sum, title = "SST-immunoreactive cell densities in deep layers of area 8aV") +
+  theme(axis.title.y  = element_blank())
 
 
-# Somatostatin/neuropeptide Y  --------------------------------------------
+# Combined plot -----------------------------------------------------------
+p_combined <- (p_pv_46i | p_pv_8avi) / (p_sst_46i | p_sst_8avi)
 
-df_sst_npy_sum <- df |> 
-  dplyr::filter(celltype == "NPY_SST") |> 
-  dplyr::group_by(marmoset, measurement_region, celltype) |> 
-  summarise(cell_density = mean(cell_density),
-            NeuN_density = mean(NeuN_density),
-            NeuN_counts = mean(NeuN_counts),
-            NeuN_area = mean(NeuN_area),
-            densities_ratio = mean(densities_ratio),
-            sex = first(sex),
-            age = first(age), .groups = "drop")
+p_combined
 
-# 8Av white matter
-df_sst_npy_v1i_sum <- df_sst_npy_sum |> 
-  dplyr::filter(measurement_region == "V1-infragranular")
+ggsave(here("graphs", "pv_sst_46i_8avi.png"), p_combined, width = 6.929, height = 4.331, units = "in", dpi = 1200)
+ggsave(here("graphs", "pv_sst_46i_8avi.pdf"), p_combined, width = 6.929, height = 4.331, units = "in", device = grDevices::cairo_pdf)
 
-# unadjusted densities
-ggbetweenstats(
-  data  = df_sst_npy_v1i_sum,
-  x     = age,
-  y     = cell_density,
-  title = "Distribution of SST+/NPY+-ir densities"
-)
+# ggplot theme ------------------------------------------------------------
+
+theme_jneurosci <- function(base_size = 7, base_family = "Arial") {
+  theme_classic(base_size = base_size, base_family = base_family) %+replace%
+    theme(
+      axis.line        = element_line(colour = "black", linewidth = 0.35),
+      axis.ticks       = element_line(colour = "black", linewidth = 0.35),
+      axis.ticks.length = unit(1.5, "mm"),
+      axis.text        = element_text(colour = "black", size = base_size),
+      axis.title       = element_text(colour = "black", size = base_size + 1),
+      legend.title     = element_text(size = base_size),
+      legend.text      = element_text(size = base_size),
+      legend.key.size  = unit(3, "mm"),
+      legend.background = element_blank(),
+      strip.background = element_blank(),
+      strip.text       = element_text(size = base_size + 1, face = "bold"),
+      panel.grid       = element_blank(),
+      plot.title       = element_text(size = base_size + 1, hjust = 0),
+      plot.margin      = margin(4, 4, 4, 4),
+      axis.text.y.right  = element_blank(),
+      axis.ticks.y.right = element_blank(),
+      axis.title.y.right = element_blank(),
+      axis.line.y.right  = element_blank()
+    )
+}
 
 
-# VIP ---------------------------------------------------------------------
+# plotting function -------------------------------------------------------
 
-df_vip_sum <- df |> 
-  dplyr::filter(celltype == "VIP") |> 
-  dplyr::group_by(marmoset, measurement_region, celltype) |> 
-  summarise(cell_density = mean(cell_density),
-            NeuN_density = mean(NeuN_density),
-            NeuN_counts = mean(NeuN_counts),
-            NeuN_area = mean(NeuN_area),
-            densities_ratio = mean(densities_ratio),
-            sex = first(sex),
-            age = first(age), .groups = "drop")
-
-# 8Av white matter
-df_vip_v1s_sum <- df_vip_sum |> 
-  dplyr::filter(measurement_region == "V1-supragranular")
-
-# unadjusted densities
-ggbetweenstats(
-  data  = df_vip_v1s_sum,
-  x     = age,
-  y     = cell_density,
-  title = "Distribution of VIP-ir densities"
-)
+plot_density <- function(df, title) {
+  p <- ggbetweenstats(
+    data  = df,
+    x     = age,
+    y     = cell_density,
+    xlab  = "",
+    ylab  = expression("cells/mm "^{2}),
+    title = title,
+    results.subtitle = FALSE,
+    ggtheme = theme_jneurosci(),
+    palette = "ggsci::default_aaas",
+    point.args = list(
+      position = position_jitterdodge(dodge.width = 0.4),
+      alpha = 0.4, size = 1, stroke = 0, na.rm = TRUE
+    ),
+    bf.message = FALSE,
+    centrality.label.args = list(size = 1.5, nudge_x = c(0.4, 0.4, 0.8), segment.linetype = 4,
+         min.segment.length = 0, force = 2),
+    centrality.point.args = list(size = 1.6, color = "darkred")
+  )
+  
+  # remove the boxplot layer (the vertical bar), if present
+  is_box <- vapply(p$layers, function(l) inherits(l$geom, "GeomBoxplot"), logical(1))
+  p$layers <- p$layers[!is_box]
+  
+  p
+}
 

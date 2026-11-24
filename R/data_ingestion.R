@@ -8,7 +8,7 @@ path <- here("raw_data") |> normalizePath()
 # regex patterns
 marmoset_rgx <- "^[^_]+"
 
-# Get all csv files in the folder
+# Get all tsv files in the folder
 data_files_ann <- list.files(path = path, pattern = "*_ann.tsv$",
                              full.names = TRUE, recursive = TRUE)
 
