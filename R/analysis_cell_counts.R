@@ -95,7 +95,7 @@ df_neun_old$age <- relevel(
 )
 
 m_neun4_old <- update(
-  m_neun4,
+  m_neun6,
   data = df_neun_old
 )
 
